@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sales Rep Leaderboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07111E;--surf:#0D1B2A;--surf2:#122236;
+  --border:#1C3050;--border2:#253F60;
+  --text:#E8F0FF;--text2:#7A9ABB;--text3:#3D5470;
+  --gold:#F5B500;--gold-glow:rgba(245,181,0,.22);
+  --silver:#A0B4CC;--bronze:#C07840;
+  --acc:#4AA0F0;--accd:#0D3060;
+  --neg:#FF6060;--pos:#00CC96;
+  --r:10px;--r-sm:6px;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --cond:'Barlow Condensed',system-ui,sans-serif;
+}
+html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px}
+.wrap{max-width:900px;margin:0 auto;padding:0 18px 60px}
+
+/* header */
+.hdr{background:linear-gradient(180deg,#0A1828,#060F1C);border-bottom:1px solid var(--border);margin-bottom:24px}
+.hdr-in{max-width:900px;margin:0 auto;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.hdr-brand{display:flex;align-items:center;gap:12px}
+.hdr-icon{width:42px;height:42px;background:var(--surf2);border:1px solid var(--border2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
+.hdr-t{font-family:var(--cond);font-size:23px;font-weight:800;letter-spacing:.04em;line-height:1}
+.hdr-s{font-size:12px;color:var(--text3);margin-top:2px}
+.pbadge{background:var(--gold);color:#000;font-size:11px;font-weight:700;padding:4px 11px;border-radius:20px;letter-spacing:.06em;font-family:var(--cond)}
+.ptag{font-size:11px;color:var(--text3);margin-top:4px;text-align:right}
+
+/* corner drop widget */
+#cdrop{position:fixed;top:14px;left:14px;z-index:999;width:34px;height:34px;border-radius:8px;background:rgba(9,20,35,.88);border:1px solid var(--border2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);cursor:pointer;transition:width .22s ease,border-color .15s,background .15s,box-shadow .15s;overflow:hidden;display:flex;align-items:center;white-space:nowrap}
+#cdrop:hover,#cdrop.drag{width:172px;border-color:var(--acc);background:rgba(12,30,60,.92);box-shadow:0 0 0 3px rgba(74,160,240,.12)}
+#cdrop.drag{border-color:var(--pos);box-shadow:0 0 0 3px rgba(0,204,150,.15)}
+#cdrop.loaded{border-color:var(--pos)}
+#cdrop.err{border-color:var(--neg)}
+.cd-icon{width:34px;height:34px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:15px}
+.cd-label{font-size:12px;font-weight:600;color:var(--text2);padding-right:12px;letter-spacing:.01em}
+.cd-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;display:none}
+#cdrop.loaded .cd-dot{display:block;background:var(--pos)}
+#cdrop.err .cd-dot{display:block;background:var(--neg)}
+
+/* toast */
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:998;background:var(--surf2);border:1px solid var(--border2);border-radius:var(--r-sm);padding:10px 18px;font-size:13px;color:var(--text2);opacity:0;pointer-events:none;transition:opacity .25s;max-width:440px;text-align:center;backdrop-filter:blur(8px)}
+#toast.show{opacity:1}
+#toast.ok{border-color:var(--pos);color:#5ADDB8}
+#toast.err{border-color:var(--neg);color:#FF9090}
+
+/* kpi */
+.kpi-bar{display:flex;justify-content:center;gap:8px;margin-bottom:28px}
+.kb{padding:9px 22px;border:1px solid var(--border2);background:var(--surf);color:var(--text2);font-family:var(--sans);font-size:13px;font-weight:600;letter-spacing:.05em;border-radius:var(--r-sm);cursor:pointer;transition:all .15s;text-transform:uppercase}
+.kb:hover{color:var(--text);background:var(--surf2)}
+.kb.a-ns{background:#0D3060;border-color:#4AA0F0;color:#4AA0F0}
+.kb.a-cr{background:#3A2008;border-color:#F5A030;color:#F5A030}
+.kb.a-al{background:#003828;border-color:#00CC96;color:#00CC96}
+
+/* section label */
+.sec{font-family:var(--cond);font-size:12px;font-weight:700;letter-spacing:.14em;color:var(--text3);text-transform:uppercase;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.sec::after{content:'';flex:1;height:1px;background:var(--border)}
+
+/* podium */
+.pod-wrap{display:flex;align-items:flex-end;justify-content:center;gap:6px;margin-bottom:34px;min-height:240px}
+.pod-col{display:flex;flex-direction:column;align-items:center;flex:1;max-width:210px;opacity:0;animation:up .4s ease forwards}
+.pod-col:nth-child(1){animation-delay:.12s}.pod-col:nth-child(2){animation-delay:.04s}.pod-col:nth-child(3){animation-delay:.2s}
+.pod-info{text-align:center;padding:0 8px 10px;width:100%}
+.pod-crown{font-size:24px;margin-bottom:4px;animation:float 3s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.pod-av{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:17px;font-weight:700;margin:0 auto 8px;border:2px solid transparent}
+.p1 .pod-av{width:62px;height:62px;font-size:20px}
+.pod-nm{font-family:var(--cond);font-size:14px;font-weight:700;color:var(--text);line-height:1.2}
+.pod-role{font-size:10px;margin-top:3px;letter-spacing:.05em;text-transform:uppercase}
+.pod-val{font-family:var(--cond);font-size:20px;font-weight:800;margin-top:5px;line-height:1}
+.p1 .pod-val{font-size:26px}
+.pod-blk{width:100%;display:flex;align-items:center;justify-content:center;border-radius:6px 6px 0 0}
+.pod-blk span{font-family:var(--cond);font-size:30px;font-weight:800;opacity:.6}
+.p1 .pod-blk{background:linear-gradient(180deg,#2E2200,#181100);border:1px solid #4A3800;border-bottom:none}
+.p1 .pod-blk span,.p1 .pod-val{color:var(--gold)}
+.p2 .pod-blk{background:linear-gradient(180deg,#1A2330,#101820);border:1px solid #283848;border-bottom:none}
+.p2 .pod-blk span,.p2 .pod-val{color:var(--silver)}
+.p3 .pod-blk{background:linear-gradient(180deg,#281A0C,#180F06);border:1px solid #382818;border-bottom:none}
+.p3 .pod-blk span,.p3 .pod-val{color:var(--bronze)}
+.pod-base{height:5px;background:var(--border);border-radius:0 0 4px 4px;width:calc(100% + 2px);margin:0 -1px}
+
+/* rep row */
+.rep-row{display:grid;grid-template-columns:48px 46px 1fr 100px 140px;align-items:center;gap:12px;padding:11px 16px;background:var(--surf);border:1px solid var(--border);border-radius:var(--r);margin-bottom:8px;opacity:0;animation:up .25s ease forwards;transition:border-color .15s}
+.rep-row:hover{border-color:var(--border2)}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* rank number styling by tier */
+.rk{font-family:var(--cond);font-size:30px;font-weight:800;text-align:center;line-height:1}
+.rk.g{color:var(--gold);text-shadow:0 0 16px var(--gold-glow)}
+.rk.s{color:var(--silver)}
+.rk.b{color:var(--bronze)}
+.rk.n{color:var(--text3);font-size:22px}
+
+/* avatar */
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--cond);font-size:13px;font-weight:700;border:1.5px solid transparent;flex-shrink:0}
+
+/* name area */
+.rep-nm{font-size:14px;font-weight:600;color:var(--text);line-height:1.2}
+.rep-sub{font-size:11px;color:var(--text3);margin-top:2px}
+.tl-badge{display:inline-flex;align-items:center;font-size:9px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:5px;letter-spacing:.05em;vertical-align:middle;font-family:var(--cond);background:rgba(245,181,0,.12);color:var(--gold);border:1px solid rgba(245,181,0,.25)}
+
+/* kpi value */
+.kv{text-align:right}
+.kvn{font-family:var(--cond);font-size:20px;font-weight:700;line-height:1}
+.kvl{font-size:10px;color:var(--text3);margin-top:2px}
+
+/* bar */
+.btrk{height:5px;background:var(--border);border-radius:3px;overflow:hidden}
+.bfil{height:100%;border-radius:3px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.bpct{font-size:10px;color:var(--text3);margin-top:3px;text-align:right}
+
+/* glow on #1 */
+.rep-row.top1{animation:up .25s ease .04s forwards,rglow 3s ease-in-out 1.5s infinite}
+@keyframes rglow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 16px 2px var(--gold-glow)}}
+
+/* null/neg */
+.vnull{color:var(--text3)}.vneg{color:var(--neg)}
+
+/* waiting */
+.waiting{padding:80px 24px;text-align:center}
+.wi{font-size:44px;margin-bottom:14px;opacity:.3;animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:.5}}
+.wt{font-size:17px;font-weight:600;color:var(--text3);margin-bottom:6px}
+.ws{font-size:13px;color:var(--text3)}
+
+@media(max-width:580px){.rep-row{grid-template-columns:38px 38px 1fr 76px;gap:8px;padding:10px 12px}.btrk,.bpct{display:none}}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- Corner drop -->
+<div id="cdrop" title="Drop Excel file or click to browse">
+  <div class="cd-icon" id="cd-icon">&#9729;</div>
+  <div class="cd-label" id="cd-label">Drop file to update</div>
+  <div class="cd-dot"></div>
+</div>
+<input type="file" id="fi" accept=".xlsx,.xls,.csv" style="display:none">
+<div id="toast"></div>
+
+<header class="hdr">
+  <div class="hdr-in">
+    <div class="hdr-brand">
+      <div class="hdr-icon">&#127941;</div>
+      <div>
+        <div class="hdr-t">Individual Sales Leaderboard</div>
+        <div class="hdr-s">All reps ranked &mdash; Permaseal Sales</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div class="pbadge" id="pbadge">Loading&hellip;</div>
+      <div class="ptag"   id="ptag">&nbsp;</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="waiting" class="waiting">
+    <div class="wi">&#127941;</div>
+    <div class="wt">Fetching latest data&hellip;</div>
+    <div class="ws">Hover the cloud &#9729; icon (top-left) to load a file manually</div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="kpi-bar">
+      <button class="kb a-ns" id="btn-ns" onclick="setKpi('netSales')">&#128176; Net Sales</button>
+      <button class="kb"      id="btn-cr" onclick="setKpi('closeRate')">&#127919; Close %</button>
+      <button class="kb"      id="btn-al" onclick="setKpi('adl')">&#128200; ADL</button>
+    </div>
+    <div class="sec">Top Performers</div>
+    <div class="pod-wrap" id="pod"></div>
+    <div class="sec" id="all-label">All Rankings</div>
+    <div id="board"></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ── Roster — used for role/team labels only (not for filtering) ──────────
+const ROSTER = {
+  "mike tigges":      {team:"SEAL Team 1",role:"TL"},
+  "george heller":    {team:"SEAL Team 2",role:"TL"},
+  "nick dormitorio":  {team:"SEAL Team 3",role:"TL"},
+  "michael bobak":    {team:"SEAL Team 1",role:"Rep"},
+  "don baier":        {team:"SEAL Team 1",role:"Rep"},
+  "david pate":       {team:"SEAL Team 1",role:"Rep"},
+  "josh larson":      {team:"SEAL Team 1",role:"Rep"},
+  "gregory kentra":   {team:"SEAL Team 1",role:"Rep"},
+  "stephen petersen": {team:"SEAL Team 2",role:"Rep"},
+  "jeff sullivan":    {team:"SEAL Team 2",role:"Rep"},
+  "jesse xidis":      {team:"SEAL Team 2",role:"Rep"},
+  "brian schweihs":   {team:"SEAL Team 2",role:"Rep"},
+  "michael scardino": {team:"SEAL Team 2",role:"Rep"},
+  "walter hollister": {team:"SEAL Team 3",role:"Rep"},
+  "paul grossman":    {team:"SEAL Team 3",role:"Rep"},
+  "anthony decker":   {team:"SEAL Team 3",role:"Rep"},
+  "omar pena":        {team:"SEAL Team 3",role:"Rep"},
+  "zachary klein":    {team:"SEAL Team 3",role:"Rep"},
+};
+
+// Avatar background colors — cycle through subtle palette
+const AV_COLORS = [
+  {bg:"#0D3060",border:"#4AA0F0",text:"#4AA0F0"},
+  {bg:"#3A2008",border:"#F5A030",text:"#F5A030"},
+  {bg:"#003828",border:"#00CC96",text:"#00CC96"},
+  {bg:"#1A1040",border:"#9080F0",text:"#9080F0"},
+  {bg:"#2A0A28",border:"#E060C0",text:"#E060C0"},
+  {bg:"#1A2A10",border:"#80C040",text:"#80C040"},
+];
+
+let gData=null, kpi='netSales';
+
+// ── Corner widget ─────────────────────────────────────────────────────────
+const cdrop=document.getElementById('cdrop'), fi=document.getElementById('fi');
+cdrop.addEventListener('click',()=>fi.click());
+fi.addEventListener('change',e=>{if(e.target.files[0])processFile(e.target.files[0])});
+cdrop.addEventListener('dragenter',e=>{e.preventDefault();cdrop.classList.add('drag')});
+cdrop.addEventListener('dragover', e=>{e.preventDefault();cdrop.classList.add('drag')});
+cdrop.addEventListener('dragleave',e=>{if(!cdrop.contains(e.relatedTarget))cdrop.classList.remove('drag')});
+cdrop.addEventListener('drop',e=>{e.preventDefault();cdrop.classList.remove('drag');const f=e.dataTransfer.files[0];if(f)processFile(f)});
+document.body.addEventListener('dragover', e=>e.preventDefault());
+document.body.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)processFile(f)});
+
+function setCorner(state){
+  cdrop.classList.remove('loaded','err','drag');
+  document.getElementById('cd-icon').innerHTML=state==='loaded'?'&#9989;':state==='err'?'&#10060;':'&#9729;';
+  document.getElementById('cd-label').textContent=state==='loaded'?'Loaded — drop to refresh':state==='err'?'Error — try again':'Drop file to update';
+  if(state==='loaded'||state==='err')cdrop.classList.add(state);
+}
+
+let toastT;
+function toast(msg,type='',dur=4000){
+  const el=document.getElementById('toast');
+  el.className='show'+(type?' '+type:'');el.textContent=msg;
+  clearTimeout(toastT);toastT=setTimeout(()=>el.className='',dur);
+}
+
+// ── Boot ──────────────────────────────────────────────────────────────────
+const AUTO=['leaderboard_data_template.xlsx','data.xlsx','data.csv'];
+async function boot(){
+  for(let i=0;i<20;i++){if(window.XLSX)break;await new Promise(r=>setTimeout(r,150))}
+  if(!window.XLSX){setWaiting('SheetJS failed to load.');setCorner('err');return}
+  for(const f of AUTO){
+    try{
+      const r=await fetch('./'+f+'?t='+Date.now());
+      if(!r.ok)continue;
+      const buf=await r.arrayBuffer();
+      const wb=XLSX.read(buf,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(rows.length){buildAndRender(rows,f,true);return}
+    }catch(e){continue}
+  }
+  setWaiting(null);setCorner('');
+  document.getElementById('pbadge').textContent='No data';
+}
+
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+
+function setWaiting(msg){
+  document.getElementById('waiting').style.display='block';
+  document.getElementById('main').style.display='none';
+  if(msg){
+    document.querySelector('.wt').textContent='Could not load data';
+    document.querySelector('.ws').textContent=msg;
+  }else{
+    document.querySelector('.wt').textContent='Waiting for data';
+    document.querySelector('.ws').textContent='Hover the cloud \u2601 icon (top-left) and drop your Excel file';
+  }
+}
+
+// ── File processing ───────────────────────────────────────────────────────
+function processFile(file){
+  toast('Reading '+file.name+'…','',9999);
+  if(!window.XLSX){toast('SheetJS not loaded.','err');return}
+  const reader=new FileReader();
+  reader.onerror=()=>{toast('Could not read file.','err');setCorner('err')};
+  reader.onload=e=>{
+    try{
+      const ext=file.name.split('.').pop().toLowerCase();
+      const wb=XLSX.read(e.target.result,{type:ext==='csv'?'binary':'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      if(!rows.length){toast('File appears empty.','err');setCorner('err');return}
+      buildAndRender(rows,file.name,false);
+    }catch(err){toast('Parse error: '+err.message,'err');setCorner('err')}
+  };
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='csv')reader.readAsBinaryString(file);
+  else reader.readAsArrayBuffer(file);
+}
+
+// ── Build ─────────────────────────────────────────────────────────────────
+function buildAndRender(rows,fname,fromRepo){
+  const headers=Object.keys(rows[0]);
+  const nameCol=headers[0];
+  const norm=k=>String(k).toLowerCase().replace(/[^a-z0-9]/g,'');
+  const closeCol=headers.find(h=>norm(h).includes('close'))||headers[1];
+  const nsCol   =headers.find(h=>norm(h).includes('net')||norm(h)==='netsales')||headers[2];
+  const adlCol  =headers.find(h=>norm(h)==='adl')||headers[3];
+
+  const people=[];
+  rows.forEach((row,idx)=>{
+    const name=String(row[nameCol]||'').trim();
+    if(!name)return;
+    let cr=parseFloat(row[closeCol]);
+    if(isNaN(cr))cr=null; else if(cr>1.5)cr=cr/100;
+    const entry=ROSTER[name.toLowerCase()]||{team:null,role:'Rep'};
+    people.push({
+      name,
+      closeRate:cr,
+      netSales:numOrNull(row[nsCol]),
+      adl:numOrNull(row[adlCol]),
+      team:entry.team,
+      role:entry.role,
+      colorIdx:idx%AV_COLORS.length
+    });
+  });
+
+  if(!people.length){
+    toast('No data rows found in file.','err',6000);setCorner('err');
+    setWaiting('Could not read any rows. Check the file format.');return;
+  }
+
+  gData={people,loaded:new Date().toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})};
+  setCorner('loaded');
+  toast((fromRepo?'Auto-loaded':'Loaded from file')+' \u2014 '+people.length+' reps','ok');
+  document.getElementById('pbadge').textContent=fromRepo?'Live':'Manual';
+  document.getElementById('ptag').textContent='Updated '+gData.loaded;
+  document.getElementById('waiting').style.display='none';
+  document.getElementById('main').style.display='block';
+  setKpi('netSales');
+}
+
+function numOrNull(v){
+  if(v===null||v===undefined||v==='')return null;
+  const x=parseFloat(String(v).replace(/[$,\s]/g,''));
+  return isNaN(x)?null:x;
+}
+
+// ── KPI ───────────────────────────────────────────────────────────────────
+function setKpi(k){
+  kpi=k;
+  document.getElementById('btn-ns').className='kb'+(k==='netSales'?' a-ns':'');
+  document.getElementById('btn-cr').className='kb'+(k==='closeRate'?' a-cr':'');
+  document.getElementById('btn-al').className='kb'+(k==='adl'?' a-al':'');
+  render();
+}
+function getV(p){return kpi==='netSales'?p.netSales:kpi==='closeRate'?p.closeRate:p.adl}
+function fmt(v,compact){
+  if(v===null||v===undefined)return'\u2014';
+  if(kpi==='closeRate')return(v*100).toFixed(1)+'%';
+  const abs=Math.abs(v),neg=v<0;
+  if(compact&&abs>=1000)return(neg?'-$':'$')+(abs/1000).toFixed(1)+'k';
+  return(neg?'-$':'$')+abs.toLocaleString('en-US',{maximumFractionDigits:0});
+}
+function ini(n){return n.split(' ').map(x=>x[0]).join('').slice(0,2).toUpperCase()}
+
+// ── Render ────────────────────────────────────────────────────────────────
+function render(){
+  if(!gData)return;
+
+  // Sort: valid values first (desc), nulls at bottom
+  const sorted=[...gData.people].sort((a,b)=>{
+    const av=getV(a),bv=getV(b);
+    if(av===null&&bv===null)return 0;
+    if(av===null)return 1;
+    if(bv===null)return -1;
+    return bv-av;
+  });
+
+  const maxVal=Math.max(...sorted.map(p=>getV(p)??0).filter(v=>v>0),1);
+  const kl=kpi==='netSales'?'Net Sales':kpi==='closeRate'?'Close %':'ADL';
+
+  // Update section label
+  document.getElementById('all-label').textContent='All '+sorted.length+' Rankings';
+
+  // Podium — top 3 with valid values
+  const top3=sorted.filter(p=>getV(p)!==null).slice(0,3);
+  renderPod(top3,maxVal);
+
+  // Full ranked list
+  renderBoard(sorted,maxVal,kl);
+}
+
+function renderPod(top3,maxVal){
+  const slots=[top3[1],top3[0],top3[2]],pc=['p2','p1','p3'],ri=[1,0,2],hts=[82,128,54];
+  document.getElementById('pod').innerHTML=slots.map((p,si)=>{
+    if(!p)return'';
+    const val=getV(p);
+    const ac=AV_COLORS[p.colorIdx];
+    const crown=ri[si]===0?'<div class="pod-crown">&#128081;</div>':'';
+    const fire=ri[si]===0?' &#128293;':'';
+    return`<div class="pod-col ${pc[si]}">
+      <div class="pod-info">
+        ${crown}
+        <div class="pod-av" style="background:${ac.bg};border-color:${ac.border};color:${ac.text}">${ini(p.name)}</div>
+        <div class="pod-nm">${p.name}${fire}${p.role==='TL'?'<span class="tl-badge">TL</span>':''}</div>
+        <div class="pod-role" style="color:${ac.text}>${p.team||'Rep'}</div>
+        <div class="pod-val">${fmt(val)}</div>
+      </div>
+      <div class="pod-blk" style="height:${hts[si]}px"><span>${ri[si]+1}</span></div>
+      <div class="pod-base"></div>
+    </div>`;
+  }).join('');
+}
+
+function renderBoard(sorted,maxVal,kl){
+  // Assign stable colors by name hash so same person always has same color
+  function colorFor(name){
+    let h=0;for(const c of name)h=(h*31+c.charCodeAt(0))&0xFFFF;
+    return AV_COLORS[h%AV_COLORS.length];
+  }
+
+  const RANK_COLORS=['g','s','b'];
+
+  document.getElementById('board').innerHTML=sorted.map((p,ri)=>{
+    const val=getV(p);
+    const pct=val!==null&&val>0?Math.min(100,(val/maxVal)*100):0;
+    const neg=val!==null&&val<0;
+    const vc=val===null?'vnull':neg?'vneg':'';
+    const ac=colorFor(p.name);
+    const rkCls=ri<3?RANK_COLORS[ri]:'n';
+    const rkSize=ri===0?'glow':'';
+    const delay=(ri*0.04).toFixed(2)+'s';
+    const barColor=neg?'#FF6060':'#4AA0F0';
+
+    // Rank medal emoji for top 3
+    const medal=ri===0?'&#127941;':ri===1?'&#129352;':ri===2?'&#129353;':'';
+
+    return`<div class="rep-row${ri===0?' top1':''}" style="animation-delay:${delay}">
+      <div class="rk ${rkCls}">${ri<3?medal:ri+1}</div>
+      <div class="av" style="background:${ac.bg};border-color:${ac.border};color:${ac.text}">${ini(p.name)}</div>
+      <div>
+        <div class="rep-nm">${p.name}${p.role==='TL'?'<span class="tl-badge">TL</span>':''}</div>
+        <div class="rep-sub">${p.team||''}</div>
+      </div>
+      <div class="kv">
+        <div class="kvn ${vc}" style="color:${ri===0?'var(--gold)':ri===1?'var(--silver)':ri===2?'var(--bronze)':neg?'var(--neg)':'var(--text)'}">${fmt(val,true)}</div>
+        <div class="kvl">${kl}</div>
+      </div>
+      <div>
+        <div class="btrk"><div class="bfil" style="width:${pct}%;background:${barColor}"></div></div>
+        <div class="bpct">${Math.round(pct)}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+boot();
+</script>
+</body>
+</html>
